@@ -1,0 +1,87 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: my-app-canary
+  namespace: deploy-lab
+spec:
+  replicas: 4
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app: my-app-canary
+  template:
+    metadata:
+      labels:
+        app: my-app-canary
+    spec:
+      containers:
+        - name: my-app
+          image: my-app:v1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 5
+  strategy:
+    canary:
+      stableService: my-app-stable-svc
+      canaryService: my-app-canary-svc
+      trafficRouting:
+        nginx:
+          stableIngress: my-app-rollout-ingress
+      steps:
+        - setWeight: 20
+        - pause: {}
+        - setWeight: 50
+        - pause: {}
+        - setWeight: 100
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: my-app-stable-svc
+  namespace: deploy-lab
+spec:
+  type: ClusterIP
+  selector:
+    app: my-app-canary
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: my-app-canary-svc
+  namespace: deploy-lab
+spec:
+  type: ClusterIP
+  selector:
+    app: my-app-canary
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: my-app-rollout-ingress
+  namespace: deploy-lab
+spec:
+  ingressClassName: nginx
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: my-app-stable-svc
+                port:
+                  number: 80

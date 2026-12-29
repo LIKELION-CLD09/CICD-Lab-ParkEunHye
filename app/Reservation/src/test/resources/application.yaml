@@ -1,0 +1,16 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:testdb;MODE=MySQL
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+
+storage:
+  s3:
+    endpoint: http://localhost:9000
+    region: ap-northeast-2
+    bucket: test-bucket
+    access-key: test
+    secret-key: test
