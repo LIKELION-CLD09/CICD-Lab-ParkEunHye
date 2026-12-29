@@ -21,3 +21,4 @@ class VersionControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.version").value("WRONG_VERSION_FOR_TEST"));
     }
+}
